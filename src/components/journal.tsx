@@ -42,6 +42,7 @@ export function Journal({
           <li key={room.id}>
             <button
               type="button"
+              aria-current={level.id === room.id ? "step" : undefined}
               className={level.id === room.id ? "selected" : ""}
               onClick={() => onChoose(room.id)}
             >
@@ -52,7 +53,9 @@ export function Journal({
               </span>
               <span className="chapter-complete">
                 {completed.includes(room.id)
-                  ? "Completed"
+                  ? level.id === room.id
+                    ? "Here now · Completed"
+                    : "Completed"
                   : level.id === room.id
                     ? "Here now"
                     : "Visit"}
@@ -66,8 +69,8 @@ export function Journal({
           There is no rush. The garden waits when you do. Undo a step with Z. Rewind with R. Use
           Space to wait. Taking back an echo lets you edit that path.
         </p>
-        <button type="button" onClick={onHint}>
-          A gentle nudge
+        <button type="button" onClick={onHint} aria-expanded={showHint}>
+          {showHint ? "Hide nudge" : "A gentle nudge"}
         </button>
         {showHint && (
           <p className="hint" role="status">

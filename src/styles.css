@@ -167,6 +167,7 @@ nav {
     16px Georgia,
     serif;
   color: #c4d1d7;
+  font-variant-numeric: tabular-nums;
 }
 .echo-caption {
   font:
@@ -350,6 +351,7 @@ h2 {
   padding: 36px;
   width: min(590px, calc(100vw - 32px));
   max-height: 88svh;
+  overscroll-behavior: contain;
   color: var(--ink);
   background: #0b2330;
   border: 1px solid #c3ba9855;
@@ -367,6 +369,8 @@ h2 {
 }
 .journal h2 {
   font-size: 31px;
+  padding-inline-end: 28px;
+  text-wrap: balance;
 }
 .journal-intro,
 .journal-help p {
@@ -425,7 +429,12 @@ h2 {
   border-top: 1px solid #b5c5cb30;
   padding-top: 12px;
 }
+.chapter-list button[aria-current="step"] .chapter-number {
+  color: var(--gold);
+  font-weight: bold;
+}
 .journal-help button {
+  min-height: 44px;
   padding: 8px 14px;
   background: transparent;
   border: 1px solid #8ba5b560;
@@ -472,7 +481,7 @@ h2 {
     min-height: 720px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1100px) and (pointer: coarse) {
   .game-shell {
     width: 100%;
     aspect-ratio: auto;
@@ -496,7 +505,7 @@ h2 {
     gap: 1px;
   }
   nav .icon-button {
-    width: 34px;
+    width: 44px;
   }
   .chapter-title {
     font-size: 16px;
@@ -568,7 +577,7 @@ h2 {
   .touch-controls {
     display: grid;
     grid-template-columns: repeat(3, 49px);
-    grid-template-rows: repeat(2, 43px);
+    grid-template-rows: repeat(2, 44px);
     gap: 5px;
     justify-content: center;
     margin: 15px 0 0;

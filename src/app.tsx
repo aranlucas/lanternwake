@@ -272,7 +272,7 @@ export default function App() {
           completed={completed}
           hint={level.hints[Math.min(state.echoes.length, level.hints.length - 1)]}
           showHint={showHint}
-          onHint={() => setShowHint(true)}
+          onHint={() => setShowHint((shown) => !shown)}
           onClose={closeJournal}
           onChoose={(id) => {
             chooseLevel(id);
