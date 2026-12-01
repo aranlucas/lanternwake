@@ -53,7 +53,7 @@ the game. Foreground return needs a deliberate resume.
 ```sh
 export CI=1 E2E_TELEMETRY_DISABLED=1
 pnpm install --frozen-lockfile
-pnpm check       # Lint, TypeScript, and deterministic unit/property tests
+pnpm check       # Lint, TypeScript, and deterministic unit tests
 pnpm format:check
 pnpm build      # Production assets + content-versioned offline cache
 pnpm exec playwright install chromium --only-shell

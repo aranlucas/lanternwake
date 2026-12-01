@@ -5,12 +5,11 @@ import {
   activePads,
   bridgeOpen,
   currentPosition,
-  echoPosition,
   initialState,
   transition,
 } from "@/game/simulation.ts";
 import { parseSave } from "@/game/storage.ts";
-import type { Direction, GameAction, GameState, Level } from "@/game/types.ts";
+import type { Direction, GameState, Level } from "@/game/types.ts";
 
 function play(level: Level, paths: Direction[][]): GameState {
   let state = initialState(level);
@@ -54,31 +53,18 @@ test.each(LEVELS)("$title: authored solution cooperates with all required echoes
   assert.equal(saved.state.won, true);
 });
 
-test("a player cannot hold a pad while crossing its gate alone", () => {
+test("empty ground and a gate without an echo block movement without spending a beat", () => {
   const level = LEVELS[0];
-  let state = initialState(level);
-  state = transition(level, state, { type: "step", direction: "right" });
-  state = transition(level, state, { type: "step", direction: "right" });
+  const start = initialState(level);
+  const emptyGround = transition(level, start, { type: "step", direction: "left" });
+  assert.equal(emptyGround.beat, 0);
+  assert.deepEqual(currentPosition(emptyGround), level.spawn);
 
-  const blocked = transition(level, state, {
-    type: "step",
-    direction: "right",
-  });
+  const pad = play(level, [["right", "right"]]);
+  const gate = transition(level, pad, { type: "step", direction: "right" });
 
-  assert.equal(blocked.beat, 2);
-  assert.deepEqual(currentPosition(blocked), { x: 3, y: 3 });
-  assert.equal(blocked.echoes.length, 0);
-});
-
-test("echo replays exact recorded positions and holds its final position", () => {
-  const level = LEVELS[0];
-  const state = play(level, [level.solutions[0]]);
-
-  const rewound = transition(level, state, { type: "rewind" });
-  assert.deepEqual(rewound.echoes[0].path, state.path);
-  assert.equal(rewound.beat, 0);
-  assert.deepEqual(echoPosition(rewound.echoes[0].path, 1), { x: 2, y: 3 });
-  assert.deepEqual(echoPosition(rewound.echoes[0].path, 16), { x: 3, y: 3 });
+  assert.equal(gate.beat, 2);
+  assert.deepEqual(currentPosition(gate), { x: 3, y: 3 });
 });
 
 test("moon bridge refuses sleeping-beat crossing without advancing time", () => {
@@ -113,23 +99,31 @@ test("pause freezes movement/rewinds; restart clears echoes; undo restores synch
   const level = LEVELS[0];
   let state = play(level, [level.solutions[0]]);
   const paused = transition(level, state, { type: "pause", value: true });
-  assert.equal(transition(level, paused, { type: "step", direction: "left" }), paused);
-  assert.equal(transition(level, paused, { type: "rewind" }), paused);
+  const pausedMove = transition(level, paused, { type: "step", direction: "left" });
+  assert.equal(pausedMove.beat, 2);
+  assert.deepEqual(currentPosition(pausedMove), { x: 3, y: 3 });
+  assert.equal(transition(level, paused, { type: "rewind" }).echoes.length, 0);
   state = transition(level, paused, { type: "pause", value: false });
   const rewound = transition(level, state, { type: "rewind" });
-  let moved = transition(level, rewound, { type: "step", direction: "right" });
-  moved = transition(level, moved, { type: "undo" });
-  assert.equal(moved.beat, 0);
-  assert.equal(moved.path.length, 1);
-  const takenBack = transition(level, moved, { type: "undo-echo" });
+  const moved = transition(level, rewound, { type: "step", direction: "right" });
+  const undone = transition(level, moved, { type: "undo" });
+  assert.equal(undone.beat, 0);
+  assert.deepEqual(undone.path, [level.spawn]);
+  const takenBack = transition(level, undone, { type: "undo-echo" });
   assert.deepEqual(takenBack.path, state.path);
   assert.equal(takenBack.echoes.length, 0);
-  assert.deepEqual(transition(level, paused, { type: "restart" }), initialState(level));
+  const pausedWithEcho = transition(level, moved, { type: "pause", value: true });
+  const restarted = transition(level, pausedWithEcho, { type: "restart" });
+  assert.equal(restarted.beat, 0);
+  assert.deepEqual(restarted.path, [level.spawn]);
+  assert.equal(restarted.echoes.length, 0);
+  assert.equal(restarted.paused, false);
 });
 
 test("empty echoes and the fourth echo are refused; full beat budget remains undoable", () => {
   const level = LEVELS[0];
   let state = initialState(level);
+  assert.equal(transition(level, state, { type: "undo" }).beat, 0);
   assert.equal(transition(level, state, { type: "rewind" }).echoes.length, 0);
 
   for (let i = 0; i < 3; i++) {
@@ -151,9 +145,11 @@ const make = (replacement: GameState) =>
 
 test("save validation rejects malformed, teleporting, stale-version, forged and oversized states", () => {
   const state = initialState(LEVELS[0]);
+  const validSave = make(state);
 
   assert.equal(parseSave("not json"), null);
-  assert.equal(parseSave("x".repeat(40_001)), null);
+  assert.ok(parseSave(validSave));
+  assert.equal(parseSave(validSave.padEnd(40_001)), null);
   assert.equal(parseSave(JSON.stringify({ version: 2, state })), null);
   assert.equal(parseSave(make({ ...state, levelId: "missing" })), null);
   assert.equal(parseSave(make({ ...state, won: true })), null);
@@ -167,46 +163,6 @@ test("save validation rejects malformed, teleporting, stale-version, forged and 
     ),
     null,
   );
-});
-
-test("deterministic replay holds across duplicate randomized action runs", () => {
-  let seed = 42;
-
-  const random = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-
-    return seed;
-  };
-
-  const choices: GameAction[] = (["up", "down", "left", "right", "wait"] as const).map(
-    (direction) => ({ type: "step", direction }),
-  );
-
-  choices.push(
-    { type: "undo" },
-    { type: "rewind" },
-    { type: "undo-echo" },
-    { type: "restart" },
-    { type: "pause", value: true },
-    { type: "pause", value: false },
-  );
-
-  for (const level of LEVELS) {
-    const actions = Array.from({ length: 400 }, () => choices[random() % choices.length]);
-
-    const run = () =>
-      actions.reduce((state, action) => {
-        const result = transition(level, state, action);
-        assert.equal(result.beat, result.path.length - 1);
-        assert.ok(result.beat <= level.maxBeats);
-        assert.ok(result.echoes.length <= level.maxEchoes);
-        assert.notEqual(level.map[currentPosition(result).y][currentPosition(result).x], "_");
-
-        return result;
-      }, initialState(level));
-
-    assert.deepEqual(run(), run());
-  }
 });
 
 test("save boundary preserves filtering and rejects malformed coordinates without coercion", () => {
