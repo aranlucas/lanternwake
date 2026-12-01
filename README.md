@@ -51,13 +51,17 @@ the game. Foreground return needs a deliberate resume.
 ## Verification
 
 ```sh
+export CI=1 E2E_TELEMETRY_DISABLED=1
+pnpm install --frozen-lockfile
 pnpm check       # Lint, TypeScript, and deterministic unit/property tests
+pnpm format:check
 pnpm build      # Production assets + content-versioned offline cache
+pnpm exec playwright install chromium --only-shell
 pnpm test:e2e   # Full Chromium interaction tests, one worker
 pnpm test:journeys # Deterministic tester-army/e2e save/recovery journeys, one worker
 ```
 
-Install a browser only if it is absent: `pnpm exec playwright install chromium`.
+On a fresh Linux machine, install missing system libraries with `pnpm exec playwright install-deps chromium`.
 Both browser suites use the production build, so run the commands in order.
 The pinned `e2e` and `@e2e-dev/web` packages drive deterministic controls and
 assertions with no model calls or credentials. CI disables framework telemetry
