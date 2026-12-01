@@ -32,12 +32,12 @@ async function open(page: Page) {
   await expect(page.locator(".world-ready")).toHaveAttribute("data-ready", "true");
 }
 
-async function steps(page: Page, path: Direction[]) {
-  for (const direction of path) {
-    const previous = Number(await page.getByTestId("state").getAttribute("data-beat"));
+async function steps(page: Page, path: Direction[], startingBeat = 0) {
+  const state = page.getByTestId("state");
 
+  for (const [index, direction] of path.entries()) {
     await page.keyboard.press(keys[direction]);
-    await expect(page.getByTestId("state")).toHaveAttribute("data-beat", String(previous + 1));
+    await expect(state).toHaveAttribute("data-beat", String(startingBeat + index + 1));
   }
 }
 
@@ -155,7 +155,7 @@ test("service worker caches the real artwork and game; offline reload restores a
   await expect(page.locator(".world-ready")).toHaveAttribute("data-ready", "true");
   await expect(page.getByTestId("state")).toHaveAttribute("data-echoes", "1");
   await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "1");
-  await steps(page, ["right", "right", "right", "right", "right"]);
+  await steps(page, ["right", "right", "right", "right", "right"], 1);
   await expect(page.getByTestId("state")).toHaveAttribute("data-won", "true");
   await context.setOffline(false);
 });
@@ -318,7 +318,7 @@ test("real Web Audio plays recorded echo voices only after opt-in and stops on p
   await page.evaluate(() => {
     window.audioTrace.starts = [];
   });
-  await steps(page, ["right"]);
+  await steps(page, ["right"], 1);
   const keeper = await page.evaluate(() => window.audioTrace.starts);
   expect(keeper).toHaveLength(1);
   expect(keeper[0].waveform).toBe("triangle");
@@ -335,7 +335,7 @@ test("real Web Audio plays recorded echo voices only after opt-in and stops on p
   expect(echoes).toHaveLength(2);
   expect(echoes[1].waveform).toBe("sine");
   expect(echoes[1].frequency).toBeCloseTo(keeper[0].frequency * 2, 3);
-  await steps(page, ["wait"]);
+  await steps(page, ["wait"], 2);
   expect(await page.evaluate(() => window.audioTrace.starts.length)).toBe(2);
   // Verify actual rendered samples, rather than only oscillator scheduling.
   await page.waitForTimeout(300);
