@@ -95,7 +95,7 @@ export class GardenScene extends Scene {
     }
 
     this.world.removeAll(true);
-    const lit = activePads(level, state);
+    const lit = new Set(activePads(level, state));
 
     for (const [y, row] of level.map.entries()) {
       for (const [x, tile] of row.split("").entries()) {
@@ -107,7 +107,7 @@ export class GardenScene extends Scene {
 
         const baseFrame = pad ? (pad.id === "a" ? 2 : pad.id === "b" ? 8 : 10) : 1;
 
-        const frame = pad && lit.includes(pad.id) ? baseFrame + 1 : baseFrame;
+        const frame = pad && lit.has(pad.id) ? baseFrame + 1 : baseFrame;
         const stone = this.image({ x, y }, frame);
 
         if (tile === "p") {
