@@ -4,7 +4,7 @@ import type { GameState, Level } from "../game/types.ts";
 type BeatProps = { level: Level; state: GameState };
 
 export function BeatLine({ level, state }: BeatProps) {
-  const pads = activePads(level, state);
+  const pads = new Set(activePads(level, state));
 
   return (
     <div className="beat-line">
@@ -25,10 +25,10 @@ export function BeatLine({ level, state }: BeatProps) {
         <span
           className="pad-caption"
           role="img"
-          aria-label={`${pads.length} of ${level.pads.length} lights held`}
+          aria-label={`${pads.size} of ${level.pads.length} lights held`}
         >
           {level.pads.map((pad) => (
-            <span className={pads.includes(pad.id) ? "held" : ""} key={pad.id} title={pad.name}>
+            <span className={pads.has(pad.id) ? "held" : ""} key={pad.id} title={pad.name}>
               {pad.id === "a" ? "☾" : pad.id === "b" ? "✧" : "☼"}
             </span>
           ))}

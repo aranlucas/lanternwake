@@ -4,6 +4,7 @@ import { Controls } from "./components/controls.tsx";
 import { GameDialog } from "./components/game-dialog.tsx";
 import { GameWorld } from "./components/game-world.tsx";
 import { Icon } from "./components/icon.tsx";
+import { OfflineStatus } from "./components/offline-status.tsx";
 import { Journal } from "./components/journal.tsx";
 import { LEVELS } from "./game/levels.ts";
 import { activePads, bridgeOpen, currentPosition } from "./game/simulation.ts";
@@ -51,10 +52,6 @@ export default function App() {
 
   const [journal, setJournal] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  const [offline, setOffline] = useState(!navigator.onLine);
-
-  const [cacheReady, setCacheReady] = useState(false);
-
   const chapter = LEVELS.findIndex((room) => room.id === level.id);
   const final = chapter === LEVELS.length - 1;
 
@@ -129,24 +126,6 @@ export default function App() {
 
     return () => window.removeEventListener("keydown", keys);
   }, [act, move, journal, state.paused, resume]);
-  useEffect(() => {
-    const network = () => setOffline(!navigator.onLine);
-    window.addEventListener("online", network);
-    window.addEventListener("offline", network);
-
-    if ("serviceWorker" in navigator && import.meta.env.PROD) {
-      void navigator.serviceWorker
-        .register("/sw.js")
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => setCacheReady(true))
-        .catch(() => setCacheReady(false));
-    }
-
-    return () => {
-      window.removeEventListener("online", network);
-      window.removeEventListener("offline", network);
-    };
-  }, []);
   const position = currentPosition(state);
 
   return (
@@ -205,18 +184,7 @@ export default function App() {
         )}
         <BeatLine level={level} state={state} />
         <Controls level={level} state={state} onAction={act} />
-        <div className="quiet-footer">
-          <span>
-            {offline
-              ? cacheReady
-                ? "Offline · the garden is with you"
-                : "Offline"
-              : cacheReady
-                ? "Ready for offline play"
-                : "A little company, whenever you need it."}
-          </span>
-          <span className="key-help">Move: arrows or WASD · Rewind: R · Wait: Space</span>
-        </div>
+        <OfflineStatus />
         {!storageAvailable && (
           <p className="save-warning">
             This browser cannot save your place. You can still play this visit.

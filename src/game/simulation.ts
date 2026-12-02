@@ -50,7 +50,13 @@ export function gateOpen(
 ): boolean {
   const gate = level.gates.find((g) => samePoint(g, point));
 
-  return !gate || gate.pads.every((id) => activePads(level, state, beat, player).includes(id));
+  if (!gate) {
+    return true;
+  }
+
+  const held = new Set(activePads(level, state, beat, player));
+
+  return gate.pads.every((id) => held.has(id));
 }
 
 export function initialState(level: Level): GameState {
@@ -183,9 +189,7 @@ export function transition(level: Level, state: GameState, action: GameAction): 
     message: action.direction === "wait" ? "You wait. Your echoes keep their promises." : "",
   };
 
-  const lit = activePads(level, next);
-
-  const won = samePoint(target, level.goal) && level.pads.every((pad) => lit.includes(pad.id));
+  const won = samePoint(target, level.goal) && activePads(level, next).length === level.pads.length;
 
   return {
     ...next,
