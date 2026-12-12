@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { BeatLine } from "./components/beat-line.tsx";
+import { BeatLine, BridgeRhythm } from "./components/beat-line.tsx";
 import { Controls } from "./components/controls.tsx";
+import { EchoPaths } from "./components/echo-paths.tsx";
 import { GameDialog } from "./components/game-dialog.tsx";
 import { GameWorld } from "./components/game-world.tsx";
 import { Icon } from "./components/icon.tsx";
 import { OfflineStatus } from "./components/offline-status.tsx";
 import { Journal } from "./components/journal.tsx";
 import { LEVELS } from "./game/levels.ts";
-import { activePads, bridgeOpen, currentPosition } from "./game/simulation.ts";
+import { currentPosition, padAt, restingPads } from "./game/simulation.ts";
 import { useGame } from "./game/use-game.ts";
 import type { Direction, GameState, Level } from "./game/types.ts";
 
@@ -16,21 +17,28 @@ function guidance(level: Level, state: GameState): string {
     return state.message;
   }
 
-  if (state.echoes.length === 0 && activePads(level, state).length) {
+  const destinations = restingPads(level, state);
+  const here = padAt(level, currentPosition(state));
+
+  if (destinations.length < level.pads.length && state.echoes.length === level.maxEchoes) {
+    return "Some lights still need an echo. Inspect your paths or take back the last echo.";
+  }
+
+  if (here && !destinations.includes(here)) {
     return "Here is a good place to rewind. Your echo will hold this light.";
   }
 
-  if (state.echoes.length === 0) {
-    return level.hints[0];
+  if (destinations.length === 0) {
+    return state.echoes.length ? "Rewind on a light so your echo can hold it." : level.hints[0];
   }
 
-  const authoredGuidance = level.echoGuidance?.[state.echoes.length] ?? level.echoGuidance?.default;
+  const authoredGuidance = level.echoGuidance?.[destinations.length] ?? level.echoGuidance?.default;
 
   if (authoredGuidance) {
     return authoredGuidance;
   }
 
-  if (state.echoes.length < level.pads.length) {
+  if (destinations.length < level.pads.length) {
     return "Another light is waiting. Leave an echo on its pad.";
   }
 
@@ -50,15 +58,15 @@ export default function App() {
     resume,
   } = useGame();
 
-  const [journal, setJournal] = useState(false);
+  const [panel, setPanel] = useState<"journal" | "echoes" | null>(null);
   const [showHint, setShowHint] = useState(false);
   const chapter = LEVELS.findIndex((room) => room.id === level.id);
   const final = chapter === LEVELS.length - 1;
 
   const move = useCallback((direction: Direction) => act({ type: "step", direction }), [act]);
 
-  const closeJournal = () => {
-    setJournal(false);
+  const closePanel = () => {
+    setPanel(null);
     setShowHint(false);
     resume();
   };
@@ -66,7 +74,7 @@ export default function App() {
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (
-        journal ||
+        panel ||
         document.querySelector("dialog[open]") ||
         event.repeat ||
         event.ctrlKey ||
@@ -125,7 +133,7 @@ export default function App() {
     window.addEventListener("keydown", keys);
 
     return () => window.removeEventListener("keydown", keys);
-  }, [act, move, journal, state.paused, resume]);
+  }, [act, move, panel, state.paused, resume]);
   const position = currentPosition(state);
 
   return (
@@ -164,7 +172,7 @@ export default function App() {
             aria-label="Open journal"
             onClick={() => {
               act({ type: "pause", value: true });
-              setJournal(true);
+              setPanel("journal");
             }}
           >
             <Icon name="book" size={24} />
@@ -176,13 +184,15 @@ export default function App() {
         <div className="guidance" role="status" aria-live="polite">
           {guidance(level, state)}
         </div>
-        {level.map.some((row) => row.includes("p")) && (
-          <p className="bridge-rhythm">
-            Moon bridge: <span>{bridgeOpen(state.beat) ? "awake" : "asleep"}</span> · two beats
-            bright, two beats quiet
-          </p>
-        )}
-        <BeatLine level={level} state={state} />
+        <BridgeRhythm level={level} state={state} />
+        <BeatLine
+          level={level}
+          state={state}
+          onInspect={() => {
+            act({ type: "pause", value: true });
+            setPanel("echoes");
+          }}
+        />
         <Controls level={level} state={state} onAction={act} />
         <OfflineStatus />
         {!storageAvailable && (
@@ -191,7 +201,7 @@ export default function App() {
           </p>
         )}
       </div>
-      {state.paused && !state.won && !journal && (
+      {state.paused && !state.won && !panel && (
         <GameDialog labelId="pause-title" onDismiss={resume}>
           <div className="pause-card">
             <Icon name="lantern" size={40} />
@@ -226,7 +236,7 @@ export default function App() {
               className="text-button"
               onClick={() => {
                 act({ type: "pause", value: true });
-                setJournal(true);
+                setPanel("journal");
               }}
             >
               Open the journal
@@ -234,17 +244,18 @@ export default function App() {
           </div>
         </GameDialog>
       )}
-      {journal && (
+      {panel === "echoes" && <EchoPaths level={level} state={state} onClose={closePanel} />}
+      {panel === "journal" && (
         <Journal
           level={level}
           completed={completed}
           hint={level.hints[Math.min(state.echoes.length, level.hints.length - 1)]}
           showHint={showHint}
           onHint={() => setShowHint((shown) => !shown)}
-          onClose={closeJournal}
+          onClose={closePanel}
           onChoose={(id) => {
             chooseLevel(id);
-            setJournal(false);
+            setPanel(null);
             setShowHint(false);
           }}
         />

@@ -44,6 +44,11 @@ recorded positions and hold their endpoint. The moon bridge is bright on beats
 2–3 of each four-beat cycle; entering it uses the **next** beat. Standing on it
 is safe when it dims. Reaching the bell requires every pad held simultaneously.
 
+After a rewind, choose **Inspect** beside the echo count to pause and see each
+recorded step, the next move and where the echo comes to rest. A wait uses a
+beat in the recording. Once an echo rests, it stays there. Press **Escape** or
+choose **Back to the garden** to resume on the same beat.
+
 Use **Take back your last echo** to resume its recorded path, or **Restart** for
 a fresh room. Opening the journal or moving the tab into the background pauses
 the game. Foreground return needs a deliberate resume.

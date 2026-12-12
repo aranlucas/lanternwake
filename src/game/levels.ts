@@ -4,7 +4,7 @@ export const LEVELS: Level[] = [
   {
     id: "company",
     echoGuidance: {
-      default: "Your echo keeps the light. Walk through the gate to the bell.",
+      default: "Cross the gate while your echo holds the Moon pad.",
     },
     title: "A little company",
     subtitle: "One light. Two of you.",

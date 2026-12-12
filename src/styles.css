@@ -175,6 +175,23 @@ nav {
     sans-serif;
   color: #d6c4ee;
 }
+button.echo-caption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  margin-block: -10px;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+}
+button.echo-caption span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.echo-caption:hover {
+  color: #f0e4ff;
+}
 .pad-caption {
   display: flex;
   gap: 13px;
@@ -377,6 +394,69 @@ h2 {
   font-size: 14px;
   line-height: 1.6;
   color: #c5d0d5;
+}
+.echo-picker {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.echo-picker button {
+  min-height: 44px;
+  flex: 1;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--line);
+  font:
+    17px Georgia,
+    serif;
+}
+.echo-picker button[aria-pressed="true"] {
+  background: #29424c;
+  border-color: #d6c4ee;
+  color: #eee1ff;
+}
+.echo-timing {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 23px 0;
+}
+.echo-timing dt {
+  color: var(--gold);
+}
+.echo-timing dd {
+  margin: 0;
+}
+.echo-timing dd::first-letter {
+  text-transform: uppercase;
+}
+.echo-route {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0;
+  margin: 18px 0 26px;
+  gap: 6px;
+}
+.echo-route li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 9px;
+  background: #142f3d;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.echo-route li[aria-current="step"] {
+  color: var(--gold);
+  outline: 1px solid;
+}
+.echo-route svg {
+  color: #d6c4ee;
 }
 .chapter-list {
   list-style: none;
@@ -629,6 +709,28 @@ h2 {
     gap: 13px;
     font-size: 18px;
     padding-inline: 5px;
+  }
+}
+@media (max-width: 510px) {
+  .echo-timing {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .echo-timing dd + dt {
+    margin-top: 8px;
+  }
+  .echo-route {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 360px) {
+  button.echo-caption {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+  .pad-caption {
+    gap: 7px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
