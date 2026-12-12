@@ -127,8 +127,13 @@ test("inspect a recorded wait and a resting echo without spending a beat", async
   await page.keyboard.press("r");
   await steps(page, ["right", "right", "right", "right"]);
   const inspect = page.getByRole("button", { name: /Inspect/ });
-  await inspect.press("Enter");
+  await inspect.focus();
+  await page.keyboard.down("Enter");
   const dialog = page.getByRole("dialog", { name: "Echo paths" });
+  await expect(dialog).toBeVisible();
+  // Auto-repeat now targets the dialog's focused close button.
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
   await expect(dialog).toContainText("Next · beat 5");
   await expect(dialog).toContainText(/wait · Stone · column 5, row 4/i);
   await expect(dialog).toContainText("Rests from beat 8");
@@ -157,6 +162,22 @@ test("inspect a recorded wait and a resting echo without spending a beat", async
   await expect(page.getByText(/Moon bridge asleep now/)).toContainText("Entry open on beat 6");
   await inspect.click();
   await expect(dialog).toContainText(/up · Moon bridge · column 5, row 3/i);
+});
+
+test("holding Enter on a direction button cannot replay an undone step", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const state = page.getByTestId("state");
+  await page.getByRole("button", { name: "Move right" }).focus();
+  await page.keyboard.down("Enter");
+  await expect(state).toHaveAttribute("data-beat", "1");
+  await page.keyboard.press("z");
+  await expect(state).toHaveAttribute("data-beat", "0");
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(state).toHaveAttribute("data-beat", "0");
+  await page.keyboard.press("Enter");
+  await expect(state).toHaveAttribute("data-x", "2");
 });
 
 test("undo, echo recovery, pause, restart and foreground return preserve control", async ({
