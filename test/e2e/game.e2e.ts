@@ -278,6 +278,24 @@ test("service worker caches the real artwork and game; offline reload restores a
   await context.setOffline(false);
 });
 
+test("stone clicks follow the current player position after moving and undoing", async ({
+  page,
+}) => {
+  await open(page);
+  const canvas = page.locator(".canvas-host canvas");
+  const world = page.locator(".world");
+
+  // First room, row 3 at the native 1536 × 1024 viewport.
+  await canvas.click({ position: { x: 485, y: 465 } });
+  await expect(world).toHaveAccessibleName(/column 2, row 3/);
+  await canvas.click({ position: { x: 595, y: 465 } });
+  await expect(world).toHaveAccessibleName(/column 3, row 3/);
+  await page.keyboard.press("z");
+  await expect(world).toHaveAccessibleName(/column 2, row 3/);
+  await canvas.click({ position: { x: 375, y: 465 } });
+  await expect(world).toHaveAccessibleName(/column 1, row 3/);
+});
+
 test("mobile touch controls finish a room and reduced-motion layout does not overflow", async ({
   page,
 }) => {
