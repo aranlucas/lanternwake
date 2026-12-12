@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LEVELS, levelById } from "./levels.ts";
-import { initialState, samePoint, transition } from "./simulation.ts";
-import type { Direction, Echo, GameState, Level, Point, SaveData } from "./types.ts";
+import { directionBetween, initialState, samePoint, transition } from "./simulation.ts";
+import type { Echo, GameState, Level, Point, SaveData } from "./types.ts";
 
 export const SAVE_KEY = "lanternwake:v1";
 
@@ -50,18 +50,6 @@ function parsePath(value: Point[], level: Level): Point[] | null {
   }
 
   return samePoint(path[0], level.spawn) ? path : null;
-}
-
-function directionBetween(from: Point, to: Point): Direction {
-  return to.x > from.x
-    ? "right"
-    : to.x < from.x
-      ? "left"
-      : to.y > from.y
-        ? "down"
-        : to.y < from.y
-          ? "up"
-          : "wait";
 }
 
 function replayPath(level: Level, path: Point[], echoes: Echo[]): GameState | null {

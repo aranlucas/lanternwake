@@ -10,6 +10,22 @@ const DELTAS: Record<Direction, Point> = {
 
 export const samePoint = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 
+export function directionBetween(from: Point, to: Point): Direction {
+  return to.x > from.x
+    ? "right"
+    : to.x < from.x
+      ? "left"
+      : to.y > from.y
+        ? "down"
+        : to.y < from.y
+          ? "up"
+          : "wait";
+}
+
+export function padAt(level: Level, point: Point) {
+  return level.pads.find((pad) => samePoint(pad, point));
+}
+
 export function currentPosition(state: GameState): Point {
   const position = state.path.at(-1);
 
@@ -22,6 +38,12 @@ export function currentPosition(state: GameState): Point {
 
 export function echoPosition(path: Point[], beat: number): Point {
   return path[Math.min(beat, path.length - 1)];
+}
+
+export function restingPads(level: Level, state: GameState) {
+  return level.pads.filter((pad) =>
+    state.echoes.some((echo) => samePoint(echoPosition(echo.path, level.maxBeats), pad)),
+  );
 }
 
 export function bridgeOpen(beat: number): boolean {
@@ -87,6 +109,9 @@ function recordEcho(level: Level, state: GameState): GameState {
     };
   }
 
+  const pad = padAt(level, currentPosition(state));
+  const number = state.echoes.length + 1;
+
   return {
     ...state,
     path: [{ ...level.spawn }],
@@ -96,7 +121,9 @@ function recordEcho(level: Level, state: GameState): GameState {
       ...state.echoes,
       { id: state.loops + 1, path: state.path.map((point) => ({ ...point })) },
     ],
-    message: "An echo remembers your path. It will wait where you left it.",
+    message: pad
+      ? `Echo ${number} will retrace your steps and rest on the ${pad.name} from beat ${state.beat}.`
+      : `Echo ${number} stops off the pads on beat ${state.beat}. Take it back to change its path.`,
   };
 }
 

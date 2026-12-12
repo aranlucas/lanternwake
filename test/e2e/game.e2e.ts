@@ -90,6 +90,75 @@ test("first echo reveals the mechanic and all four rooms finish through keyboard
   expect(outgoing).toEqual([]);
 });
 
+test("an early rewind explains the missed pad and lets the player correct the path", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const right = page.getByRole("button", { name: "Move right" });
+  const rewind = page.getByRole("button", { name: "Rewind & leave an echo" });
+  const guidance = page.getByRole("status");
+
+  await right.click();
+  await rewind.click();
+  await expect(guidance).toContainText("off the pads on beat 1");
+  await right.click();
+  await right.click();
+  await expect(guidance).toContainText("good place to rewind");
+  await page.getByRole("button", { name: /Inspect/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Echo paths" });
+  await expect(dialog).toContainText("Rest · Stone · column 2, row 3");
+  await dialog.getByRole("button", { name: "Back to the garden" }).click();
+  await page.getByRole("button", { name: "Take back your last echo" }).click();
+  await right.click();
+  await rewind.click();
+  await expect(guidance).toContainText("Moon pad from beat 2");
+});
+
+test("inspect a recorded wait and a resting echo without spending a beat", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Open journal" }).click();
+  await page.getByRole("button", { name: /A borrowed beat/ }).click();
+  await steps(page, ["right", "right"]);
+  await page.keyboard.press("r");
+  await steps(page, ["right", "right", "right", "right"]);
+  await page.getByRole("button", { name: "Wait", exact: true }).click();
+  await steps(page, ["up", "up", "right"], 5);
+  await page.keyboard.press("r");
+  await steps(page, ["right", "right", "right", "right"]);
+  const inspect = page.getByRole("button", { name: /Inspect/ });
+  await inspect.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Echo paths" });
+  await expect(dialog).toContainText("Next · beat 5");
+  await expect(dialog).toContainText(/wait · Stone · column 5, row 4/i);
+  await expect(dialog).toContainText("Rests from beat 8");
+  await expect(dialog).toContainText("Star pad · column 6, row 2");
+  await expect(dialog).toContainText("Entry closed on beat 5");
+  await expect(dialog.getByRole("listitem")).toHaveText([
+    "1 right",
+    "2 right",
+    "3 right",
+    "4 right",
+    "5 wait",
+    "6 up",
+    "7 up",
+    "8 right",
+  ]);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText("Rest · Moon pad · column 3, row 4");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("r");
+  await page.keyboard.press("Escape");
+  await expect(inspect).toBeFocused();
+  await expect(page.getByTestId("beat")).toContainText("Beat 04");
+  await expect(page.getByTestId("echo-count")).toHaveText("2 echoes beside you");
+  await page.getByRole("button", { name: "Wait", exact: true }).click();
+  await expect(page.getByText(/Moon bridge asleep now/)).toContainText("Entry open on beat 6");
+  await inspect.click();
+  await expect(dialog).toContainText(/up · Moon bridge · column 5, row 3/i);
+});
+
 test("undo, echo recovery, pause, restart and foreground return preserve control", async ({
   page,
 }) => {

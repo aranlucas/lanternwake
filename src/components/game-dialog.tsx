@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
 type GameDialogProps = {
@@ -15,10 +15,11 @@ export function GameDialog({
   children,
 }: GameDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
 
+    // Close while still mounted so the browser can restore focus to the opener.
     return () => element?.close();
   }, []);
 
