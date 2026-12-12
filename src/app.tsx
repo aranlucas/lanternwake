@@ -73,8 +73,12 @@ export default function App() {
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
-      // A held Enter can click a newly focused button, including a dialog's close button.
-      if (event.repeat && event.key === "Enter" && event.target instanceof HTMLButtonElement) {
+      // Repeats can click a newly focused button on Enter or arm it for Space release.
+      if (
+        event.repeat &&
+        (event.key === "Enter" || event.key === " ") &&
+        event.target instanceof HTMLButtonElement
+      ) {
         event.preventDefault();
 
         return;
