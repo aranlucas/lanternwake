@@ -16,11 +16,12 @@ const tilePoint = (p: Point) => ({ x: 265 + p.x * 110, y: 195 + p.y * 90 });
 
 const TINTS = [0xc8a7ff, 0x8ce3e1, 0xffd4ab];
 
+type PadSprite = { id: string; frame: number; stone: GameObjects.Image };
+
 export class GardenScene extends Scene {
   private world: GameObjects.Container | null = null;
   private actors: GameObjects.Image[] = [];
-  private ring: GameObjects.Image | null = null;
-  private ready = false;
+  private board: ReturnType<GardenScene["buildBoard"]> | null = null;
   private level: Level;
   private state: GameState;
   private reducedMotion: boolean;
@@ -66,7 +67,6 @@ export class GardenScene extends Scene {
     }
 
     this.world = this.add.container(0, 0);
-    this.ready = true;
     this.render(this.level, this.state, true);
     this.onReady();
   }
@@ -85,17 +85,9 @@ export class GardenScene extends Scene {
 
     return image;
   }
-  render(level: Level, state: GameState, instant = false): void {
-    const changedLevel = level.id !== this.level.id;
-    this.level = level;
-    this.state = state;
-
-    if (!this.ready || !this.world) {
-      return;
-    }
-
-    this.world.removeAll(true);
-    const lit = new Set(activePads(level, state));
+  private buildBoard(level: Level) {
+    const pads: PadSprite[] = [];
+    const bridges: GameObjects.Image[] = [];
 
     for (const [y, row] of level.map.entries()) {
       for (const [x, tile] of row.split("").entries()) {
@@ -107,11 +99,14 @@ export class GardenScene extends Scene {
 
         const baseFrame = pad ? (pad.id === "a" ? 2 : pad.id === "b" ? 8 : 10) : 1;
 
-        const frame = pad && lit.has(pad.id) ? baseFrame + 1 : baseFrame;
-        const stone = this.image({ x, y }, frame);
+        const stone = this.image({ x, y }, baseFrame);
+
+        if (pad) {
+          pads.push({ id: pad.id, frame: baseFrame, stone });
+        }
 
         if (tile === "p") {
-          stone.setTint(0xadebfa).setAlpha(bridgeOpen(state.beat) ? 1 : 0.24);
+          bridges.push(stone.setTint(0xadebfa));
         }
 
         stone.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
@@ -126,12 +121,51 @@ export class GardenScene extends Scene {
       }
     }
 
-    for (const gate of level.gates) {
-      this.image(gate, gateOpen(level, state, gate) ? 5 : 4, 210).setDepth(100 + gate.y);
+    const gates = level.gates.map((gate) => ({
+      gate,
+      image: this.image(gate, 4, 210).setDepth(100 + gate.y),
+    }));
+
+    const ring = this.image(level.goal, 6, 216).setDepth(110);
+
+    return { pads, bridges, gates, ring };
+  }
+  render(level: Level, state: GameState, instant = false): void {
+    const wasWon = this.state.won;
+    const changedLevel = level.id !== this.level.id;
+    this.level = level;
+    this.state = state;
+
+    if (!this.world) {
+      return;
     }
 
-    this.ring?.destroy();
-    this.ring = this.image(level.goal, state.won ? 7 : 6, 216).setDepth(110);
+    if (wasWon && this.board) {
+      this.tweens.killTweensOf(this.board.ring);
+      this.board.ring.setAlpha(1);
+    }
+
+    if (changedLevel || !this.board) {
+      this.world.removeAll(true);
+      this.board = this.buildBoard(level);
+    }
+
+    const { pads, bridges, gates, ring } = this.board;
+    const lit = activePads(level, state);
+
+    for (const { id, frame, stone } of pads) {
+      stone.setFrame(String(lit.includes(id) ? frame + 1 : frame));
+    }
+
+    for (const bridge of bridges) {
+      bridge.setAlpha(bridgeOpen(state.beat) ? 1 : 0.24);
+    }
+
+    for (const { gate, image } of gates) {
+      image.setFrame(gateOpen(level, state, gate) ? "5" : "4");
+    }
+
+    ring.setFrame(state.won ? "7" : "6");
 
     const occupants = [
       ...state.echoes.map((e) => echoPosition(e.path, state.beat)),
@@ -191,7 +225,7 @@ export class GardenScene extends Scene {
 
     if (state.won && !this.reducedMotion) {
       this.tweens.add({
-        targets: this.ring,
+        targets: ring,
         alpha: 0.8,
         duration: 800,
         yoyo: true,
