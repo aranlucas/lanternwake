@@ -180,6 +180,26 @@ test("holding Enter on a direction button cannot replay an undone step", async (
   await expect(state).toHaveAttribute("data-x", "2");
 });
 
+test("holding Space to wait cannot also activate a newly focused direction", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const state = page.getByTestId("state");
+  await page.keyboard.down("Space");
+  await expect(state).toHaveAttribute("data-beat", "1");
+  await page.getByRole("button", { name: "Move right" }).focus();
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await expect(state).toHaveAttribute("data-beat", "1");
+
+  // A press that starts on the button still activates it once on release.
+  await page.keyboard.down("Space");
+  await page.keyboard.down("Space");
+  await expect(state).toHaveAttribute("data-beat", "1");
+  await page.keyboard.up("Space");
+  await expect(state).toHaveAttribute("data-beat", "2");
+  await expect(state).toHaveAttribute("data-x", "2");
+});
+
 test("undo, echo recovery, pause, restart and foreground return preserve control", async ({
   page,
 }) => {
@@ -200,6 +220,9 @@ test("undo, echo recovery, pause, restart and foreground return preserve control
   await page.getByRole("button", { name: "Keep wandering" }).click();
   await page.getByRole("button", { name: "Restart", exact: true }).click();
   await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "0");
+  await page.getByRole("heading", { name: "Lanternwake" }).click();
+  await page.keyboard.down("Space");
+  await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "1");
   // Deterministic visibility event: browser frame timing is intentionally absent from game rules.
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", {
@@ -216,8 +239,13 @@ test("undo, echo recovery, pause, restart and foreground return preserve control
     });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.getByRole("button", { name: "Keep wandering" }).click();
-  await steps(page, ["right"]);
+  await expect(page.getByRole("button", { name: "Keep wandering" })).toBeFocused();
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await expect(page.getByTestId("state")).toHaveAttribute("data-paused", "true");
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("state")).toHaveAttribute("data-paused", "false");
+  await steps(page, ["right"], 1);
   await page.getByRole("button", { name: "Enable sound" }).click();
   await expect(page.getByRole("button", { name: "Mute sound" })).toBeVisible();
 });
