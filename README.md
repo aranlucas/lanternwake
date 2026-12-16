@@ -76,12 +76,12 @@ and uploads failure traces and reports.
 · [Design rationale and experiments](docs/research.md) · [Artwork provenance](docs/assets.md)
 · [Feature roadmap](ROADMAP.md)
 
-## Hosting scaffold and limits
+## Hosting and limits
 
-Dockerfile and `railway.toml` are provided for a future Railway deployment.
-The build is static. Keep any hosted demo private behind an access policy;
-the prototype itself has no server authentication. Deployment requires explicit
-authorization.
+Production is public on Vercel. The static game has no server authentication.
+The Dockerfile and `railway.toml` provide an alternative for Railway.
+Keep the security headers in `vercel.json` and `scripts/serve.mjs` in sync.
+Deployment requires explicit authorization.
 
 The scope is a short toy, not a full game: four rooms, no level editor, no cloud
 sync, no real-time co-op, and no gamepad support. Browser tests target Chromium.
