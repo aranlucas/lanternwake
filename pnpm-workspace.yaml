@@ -44,3 +44,7 @@ minimumReleaseAgeExclude:
   - oxlint@1.88.0
 
 minimumReleaseAge: 0
+
+overrides:
+  "glob@>=11 <=14.0.5": "^14.0.6"
+  "minimatch@>=7 <11.0.8": "^11.0.8"
