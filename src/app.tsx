@@ -164,7 +164,9 @@ export default function App() {
             type="button"
             className="icon-button"
             aria-label={sound ? "Mute sound" : "Enable sound"}
-            onClick={() => void toggleSound()}
+            onClick={() => {
+              toggleSound().catch(() => {});
+            }}
             title={sound ? "Mute sound" : "Enable sound"}
           >
             <Icon name={sound ? "sound" : "mute"} size={23} />
