@@ -68,7 +68,7 @@ export function useGame() {
     }
 
     if (action.type === "pause" && action.value) {
-      void audio.current?.suspend().catch(() => {});
+      audio.current?.suspend().catch(() => {});
     }
 
     if (action.type === "restart") {
@@ -80,7 +80,7 @@ export function useGame() {
     const next = initialState(levelById(id));
     current.current = next;
     setState(next);
-    void audio.current?.resume().catch(() => {});
+    audio.current?.resume().catch(() => {});
   }, []);
 
   const toggleSound = async () => {
@@ -117,7 +117,7 @@ export function useGame() {
 
   const resume = () => {
     act({ type: "pause", value: false });
-    void audio.current?.resume().catch(() => {});
+    audio.current?.resume().catch(() => {});
   };
 
   return {
