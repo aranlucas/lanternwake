@@ -70,7 +70,7 @@ On a fresh Linux machine, install missing system libraries with `pnpm exec playw
 Both browser suites use the production build, so run the commands in order.
 The pinned `e2e` and `@e2e-dev/web` packages drive deterministic controls and
 assertions with no model calls or credentials. CI disables framework telemetry
-and uploads failure traces and reports.
+and uploads traces and reports on failure.
 
 [Gameplay clip](evidence/lanternwake-demo.webm) · [Mobile screenshot](evidence/mobile.png)
 · [Design rationale and experiments](docs/research.md) · [Artwork provenance](docs/assets.md)
@@ -79,7 +79,11 @@ and uploads failure traces and reports.
 ## Hosting and limits
 
 Production is public on Vercel. The static game has no server authentication.
-The Dockerfile and `railway.toml` provide an alternative for Railway.
+The Dockerfile serves the same build with a health check at `/health`.
+[Railway ends legacy config support](https://docs.railway.com/config-as-code)
+on January 1, 2027. Only existing services can use `railway.toml` until then.
+For new or migrated services, select the Dockerfile, set the health check to
+`/health`, and restart on failure.
 Keep the security headers in `vercel.json` and `scripts/serve.mjs` in sync.
 Deployment requires explicit authorization.
 

@@ -1,6 +1,6 @@
 # Original artwork
 
-`public/assets/garden.png` and `public/assets/atlas.png` were generated for this
+`src/assets/garden.png` and `src/assets/atlas.png` were generated for this
 prototype with the built-in Image Gen tool, under the delegated art permission.
 They use an original cream-hooded lantern keeper, no franchise characters or
 stock photographs. No AI provider is invoked by the shipped application.
