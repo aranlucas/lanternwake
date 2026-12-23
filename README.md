@@ -56,21 +56,18 @@ the game. Foreground return needs a deliberate resume.
 ## Verification
 
 ```sh
-export CI=1 E2E_TELEMETRY_DISABLED=1
 pnpm install --frozen-lockfile
-pnpm check       # Lint, TypeScript, and deterministic unit tests
-pnpm format:check
-pnpm build      # Production assets + content-versioned offline cache
-pnpm exec playwright install chromium --only-shell
-pnpm test:e2e   # Full Chromium interaction tests, one worker
-pnpm test:journeys # Deterministic tester-army/e2e save/recovery journeys, one worker
+pnpm check:ci
 ```
 
+Allow about 22 seconds with Chromium cached. The command checks lint, types,
+unit tests and formatting, builds the production game, installs the Chromium
+headless shell, then runs Playwright and the save/recovery journeys in order
+with one worker each. Stop `pnpm start` first to free port 4317.
+
 On a fresh Linux machine, install missing system libraries with `pnpm exec playwright install-deps chromium`.
-Both browser suites use the production build, so run the commands in order.
-The pinned `e2e` and `@e2e-dev/web` packages drive deterministic controls and
-assertions with no model calls or credentials. CI disables framework telemetry
-and uploads traces and reports on failure.
+The command disables framework telemetry and requires no model calls or credentials.
+It skips hosted runner setup, failure artifact uploads, other browsers and deployments.
 
 [Gameplay clip](evidence/lanternwake-demo.webm) · [Mobile screenshot](evidence/mobile.png)
 · [Design rationale and experiments](docs/research.md) · [Artwork provenance](docs/assets.md)
@@ -84,7 +81,7 @@ The Dockerfile serves the same build with a health check at `/health`.
 on January 1, 2027. Only existing services can use `railway.toml` until then.
 For new or migrated services, select the Dockerfile, set the health check to
 `/health`, and restart on failure.
-Keep the security headers in `vercel.json` and `scripts/serve.mjs` in sync.
+Playwright checks the local server’s Content-Security-Policy and X-Content-Type-Options against `vercel.json`.
 Deployment requires explicit authorization.
 
 The scope is a short toy, not a full game: four rooms, no level editor, no cloud
