@@ -256,6 +256,27 @@ test("service worker caches the real artwork and game; offline reload restores a
 }) => {
   await open(page);
   await expect(page.getByText("Ready for offline play")).toBeVisible();
+
+  const artwork = await page.evaluate(() => {
+    const urls = performance.getEntriesByType("resource").map((entry) => entry.name);
+
+    return Promise.all(
+      urls
+        .filter((url) => url.endsWith(".png"))
+        .map(async (url) => ({
+          path: new URL(url).pathname,
+          cacheControl: (await caches.match(url))?.headers.get("cache-control"),
+        })),
+    );
+  });
+
+  for (const name of ["garden", "atlas"]) {
+    expect(artwork).toContainEqual({
+      path: expect.stringMatching(new RegExp(`/assets/${name}-[\\w-]+\\.png$`)),
+      cacheControl: "public, max-age=31536000, immutable",
+    });
+  }
+
   await steps(page, ["right", "right"]);
   await page.keyboard.press("r");
   await steps(page, ["right"]);

@@ -1,12 +1,9 @@
 import { AUTO, Game, Scale, Scene } from "phaser";
 import type { GameObjects } from "phaser";
+import atlas from "../assets/atlas.png";
+import garden from "../assets/garden.png";
 import { activePads, bridgeOpen, currentPosition, echoPosition, gateOpen } from "./simulation.ts";
 import type { Direction, GameState, Level, Point } from "./types.ts";
-
-export const ASSETS = {
-  garden: "/assets/garden.png",
-  atlas: "/assets/atlas.png",
-};
 
 const WIDTH = 1536;
 
@@ -42,8 +39,8 @@ export class GardenScene extends Scene {
     this.onReady = onReady;
   }
   preload(): void {
-    this.load.image("garden", ASSETS.garden);
-    this.load.image("atlas", ASSETS.atlas);
+    this.load.image("garden", garden);
+    this.load.image("atlas", atlas);
   }
   create(): void {
     this.add.image(WIDTH / 2, HEIGHT / 2, "garden").setDisplaySize(WIDTH, HEIGHT);

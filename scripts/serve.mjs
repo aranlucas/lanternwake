@@ -64,10 +64,9 @@ async function handleRequest(req, res) {
     const body = await readFile(path);
     res.writeHead(200, {
       "content-type": types[extname(path)] ?? "application/octet-stream",
-      "cache-control":
-        pathname.includes("/assets/") && !pathname.endsWith(".png")
-          ? "public, max-age=31536000, immutable"
-          : "no-cache",
+      "cache-control": pathname.startsWith("/assets/")
+        ? "public, max-age=31536000, immutable"
+        : "no-cache",
       "x-content-type-options": "nosniff",
       "content-security-policy":
         "default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
