@@ -81,7 +81,7 @@ The Dockerfile serves the same build with a health check at `/health`.
 on January 1, 2027. Only existing services can use `railway.toml` until then.
 For new or migrated services, select the Dockerfile, set the health check to
 `/health`, and restart on failure.
-Keep the security headers in `vercel.json` and `scripts/serve.mjs` in sync.
+Playwright checks the local server’s Content-Security-Policy and X-Content-Type-Options against `vercel.json`.
 Deployment requires explicit authorization.
 
 The scope is a short toy, not a full game: four rooms, no level editor, no cloud
