@@ -8,6 +8,7 @@
     "dev": "portless run vite",
     "build": "tsc -b && vite build",
     "check": "pnpm lint && tsc -b && pnpm test",
+    "check:ci": "export CI=1 E2E_TELEMETRY_DISABLED=1 && pnpm check && pnpm format:check && pnpm build && pnpm exec playwright install chromium --only-shell && pnpm test:e2e && pnpm test:journeys",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "start": "node scripts/serve.mjs",

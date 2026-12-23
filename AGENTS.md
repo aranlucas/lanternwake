@@ -4,8 +4,10 @@ Original local-first puzzle toy. Never invoke an AI provider during gameplay,
 connect live accounts, introduce analytics, or use copyrighted characters.
 Keep game rules pure and deterministic in `src/game/simulation.ts`.
 Phaser renders sprites; React owns accessible controls and menus.
-Validate sequentially with `pnpm check`, `pnpm build`, `pnpm test:e2e`.
-Use one Playwright worker. No deployment without explicit authorization.
+Run `pnpm check:ci` with port 4317 free (about 22 seconds with Chromium cached).
+It checks lint, types, unit tests and formatting, builds, installs Chromium and
+runs both browser suites sequentially with one worker. It skips hosted CI setup,
+artifact uploads, other browsers and deployments. No deployment without explicit authorization.
 
 ## Scripts: native first
 
