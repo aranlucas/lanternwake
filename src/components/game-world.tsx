@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { currentPosition } from "../game/simulation.ts";
-import { createGarden, GardenScene } from "../game/renderer.ts";
+import { createGarden, destroyGarden, GardenScene } from "../game/renderer.ts";
 import type { Direction, GameState, Level } from "../game/types.ts";
 
 type WorldProps = {
@@ -37,7 +37,7 @@ export function GameWorld({ level, state, onMove }: WorldProps) {
 
     return () => {
       scene.current = null;
-      game.destroy(true);
+      destroyGarden(game);
     };
   }, [initial]);
   useEffect(() => {
