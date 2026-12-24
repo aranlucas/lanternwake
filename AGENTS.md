@@ -5,33 +5,16 @@ connect live accounts, introduce analytics, or use copyrighted characters.
 Keep game rules pure and deterministic in `src/game/simulation.ts`.
 Phaser renders sprites; React owns accessible controls and menus.
 Run `pnpm check:ci` with port 4317 free (about 22 seconds with Chromium cached).
-It checks lint, types, unit tests and formatting, builds, installs Chromium and
-runs both browser suites sequentially with one worker. It skips hosted CI setup,
-artifact uploads, other browsers and deployments. No deployment without explicit authorization.
+It skips other browsers and deployments. No deployment without explicit authorization.
 
-## Scripts: native first
+## Conventions
 
-Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:
+- **Scripts:** before adding a script, use the first that works: a flag of a tool the repo already uses, its config, a maintained plugin, a one-line package.json script, or a test in the existing runner for anything that asserts. A custom script is only for behavior specific to this repo. Its first comment names the native option it couldn't use and why, it has a test, and the PR quotes that comment.
+- **Libraries:** prefer a maintained, typed library, starting with the ones already installed, over hand-written general-purpose code. Write custom code for domain logic and glue. A PR says why it adds a dependency, or why a library that covers the hand-written code didn't fit. Use Phaser for sprites, scenes and scaling, and zod for saved-game validation.
 
-1. A flag or subcommand of a tool the repo already uses (`<tool> --help`).
-2. Declarative config for that tool (`vite.config.ts`, `tsconfig.json`, `oxfmt.config.ts`, `pnpm-workspace.yaml`, `vitest.config.ts`, `playwright.config.ts`).
-3. A maintained plugin for that tool.
-4. A one-line package.json script that calls a native command.
-5. A test in the existing runner (Vitest and Playwright), for anything that asserts.
-6. A custom script, only for behavior specific to this repo. Its first comment names the native rung it couldn't use and why. It has a test in the existing runner, and the PR that adds it quotes that comment.
-
-## Code: libraries first
-
-Before hand-writing general-purpose code, use a well-maintained library: actively released, widely adopted, typed, and a fit for this stack. Reach for one already in the dependencies first. Write custom code for domain logic and for the glue no library covers. A PR that adds a dependency says why it was picked; a PR that hand-writes something a library covers names the library and why it didn't fit.
-
-- Sprite rendering, scenes, and scaling → Phaser.
-- Saved-game validation → zod.
-
-## Tests: behavior first
+## Tests
 
 - Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
-- Do not reproduce implementation logic in assertions or mocks.
-- Protect contracts, not incidental internal structure.
-- Distinguish temporary development scaffolding from checks worth maintaining.
-- Never delete or weaken a failing test just to make the suite pass.
+- Prefer small, fast tests whose failures identify the broken behavior; use integration/E2E tests for interactions isolated tests cannot establish.
+- Protect contracts, not internal structure. Do not reproduce implementation logic in assertions or mocks.
+- Keep temporary development scaffolding out of maintained checks. Never delete or weaken a failing test just to make the suite pass.
