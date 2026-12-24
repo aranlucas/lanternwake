@@ -1,4 +1,4 @@
-import { AUTO, Game, Scale, Scene } from "phaser";
+import { AUTO, Core, Game, Renderer, Scale, Scene } from "phaser";
 import type { GameObjects } from "phaser";
 import atlas from "../assets/atlas.png";
 import garden from "../assets/garden.png";
@@ -13,6 +13,9 @@ const tilePoint = (p: Point) => ({ x: 265 + p.x * 110, y: 195 + p.y * 90 });
 
 const TINTS = [0xc8a7ff, 0x8ce3e1, 0xffd4ab];
 
+// Phaser makes new sprites clickable at the start of the tick after they are added.
+const SETTLING_FRAMES = 2;
+
 type PadSprite = { id: string; frame: number; stone: GameObjects.Image };
 
 export class GardenScene extends Scene {
@@ -24,6 +27,7 @@ export class GardenScene extends Scene {
   private reducedMotion: boolean;
   private onMove: (direction: Direction) => void;
   private onReady: () => void;
+  private framesLeft = SETTLING_FRAMES;
   constructor(
     level: Level,
     state: GameState,
@@ -65,7 +69,47 @@ export class GardenScene extends Scene {
 
     this.world = this.add.container(0, 0);
     this.render(this.level, this.state, true);
+    this.sleepWhenIdle();
     this.onReady();
+  }
+  // The board only changes on input, so stop Phaser's loop between moves.
+  private sleepWhenIdle(): void {
+    const { game, scale } = this;
+
+    game.events.on(Core.Events.POST_RENDER, () => {
+      this.framesLeft -= 1;
+
+      if (this.framesLeft <= 0 && this.tweens.getTweens().length === 0) {
+        game.loop.sleep();
+      }
+    });
+    game.events.on(Core.Events.VISIBLE, () => this.wake());
+    game.renderer.on(Renderer.Events.RESTORE_WEBGL, () => this.wake());
+
+    // Phaser polls for layout changes inside the loop; a sleeping loop needs to be told.
+    const parent: unknown = scale.parent;
+
+    if (!(parent instanceof HTMLElement)) {
+      throw new TypeError("Missing garden host");
+    }
+
+    const resize = new ResizeObserver(() => {
+      scale.dirty = true;
+      this.wake();
+    });
+
+    const updateBounds = () => scale.updateBounds();
+
+    resize.observe(parent);
+    parent.addEventListener("pointerdown", updateBounds, { capture: true });
+    game.events.once(Core.Events.DESTROY, () => {
+      resize.disconnect();
+      parent.removeEventListener("pointerdown", updateBounds, { capture: true });
+    });
+  }
+  private wake(): void {
+    this.framesLeft = SETTLING_FRAMES;
+    this.game.loop.wake();
   }
   private image(point: Point, frame: number, size = 172): GameObjects.Image {
     const p = tilePoint(point);
@@ -135,6 +179,11 @@ export class GardenScene extends Scene {
 
     if (!this.world) {
       return;
+    }
+
+    if (!this.game.loop.running) {
+      // Drop the time spent asleep, or the next tween would jump to its end.
+      this.tweens.tick();
     }
 
     if (wasWon && this.board) {
@@ -229,6 +278,8 @@ export class GardenScene extends Scene {
         repeat: 1,
       });
     }
+
+    this.wake();
   }
 }
 
@@ -246,4 +297,13 @@ export function createGarden(parent: HTMLElement, scene: GardenScene): Game {
     audio: { noAudio: true },
     banner: false,
   });
+}
+
+export function destroyGarden(game: Game): void {
+  game.destroy(true);
+
+  // Phaser finishes destroying on its next tick, which a sleeping loop never reaches.
+  if (game.loop.started) {
+    game.loop.wake();
+  }
 }

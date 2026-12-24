@@ -24,6 +24,7 @@ type AudioTrace = {
 declare global {
   interface Window {
     audioTrace: AudioTrace;
+    drawCalls: number;
   }
 }
 
@@ -88,6 +89,51 @@ test("first echo reveals the mechanic and all four rooms finish through keyboard
   await expect(page.locator(".chapter-complete").filter({ hasText: "Completed" })).toHaveCount(4);
   expect(errors).toEqual([]);
   expect(outgoing).toEqual([]);
+});
+
+test("the garden stops drawing between moves and draws again for a move, click or resize", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.drawCalls = 0;
+
+    const { prototype } = WebGLRenderingContext;
+    // eslint-disable-next-line typescript/unbound-method -- The wrapper below passes `this` on.
+    const draw = prototype.drawElements;
+
+    prototype.drawElements = function drawElements(...args) {
+      window.drawCalls += 1;
+      draw.apply(this, args);
+    };
+  });
+  await open(page);
+
+  const draws = () => page.evaluate(() => window.drawCalls);
+
+  const idle = () =>
+    expect(async () => {
+      const before = await draws();
+      await page.waitForTimeout(300);
+      expect(await draws()).toBe(before);
+    }).toPass({ timeout: 10_000 });
+
+  await idle();
+  const opened = await draws();
+  expect(opened).toBeGreaterThan(0);
+
+  await steps(page, ["right"]);
+  await expect.poll(draws).toBeGreaterThan(opened);
+  await idle();
+
+  // The next stone, at column 3, row 3; the canvas is 1536 by 1024 at this viewport.
+  await page.mouse.click(595, 465);
+  await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "2");
+  await idle();
+
+  const beforeResize = await draws();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(draws).toBeGreaterThan(beforeResize);
+  await idle();
 });
 
 test("an early rewind explains the missed pad and lets the player correct the path", async ({
