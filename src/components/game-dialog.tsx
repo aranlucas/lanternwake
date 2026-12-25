@@ -61,6 +61,19 @@ export function GameDialog({
         event.preventDefault();
         onDismiss?.();
       }}
+      onClose={(event) => {
+        // The browser can close the dialog by itself: Chrome skips the cancel event on repeated
+        // Escape presses. A dialog without onDismiss has to stay until the player chooses.
+        if (!event.currentTarget.isConnected) {
+          return;
+        }
+
+        if (onDismiss) {
+          onDismiss();
+        } else {
+          event.currentTarget.showModal();
+        }
+      }}
     >
       {children}
     </dialog>

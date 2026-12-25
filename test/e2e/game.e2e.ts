@@ -613,3 +613,22 @@ test("real Web Audio plays recorded echo voices only after opt-in and stops on p
   expect(await page.evaluate(() => window.audioTrace.contexts.length)).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test("Escape cannot close the win screen and strand the player in a finished room", async ({
+  page,
+}) => {
+  await open(page);
+  await steps(page, LEVELS[0].solutions[0]);
+  await page.keyboard.press("r");
+  await steps(page, LEVELS[0].solutions[1]);
+  const next = page.getByRole("button", { name: "The next little moment" });
+  await expect(next).toBeVisible();
+
+  // Chrome lets a page refuse only some close requests; later presses close the dialog anyway.
+  for (let press = 0; press < 5; press++) {
+    await page.keyboard.press("Escape");
+  }
+
+  await next.click();
+  await expect(page.getByTestId("state")).toHaveAttribute("data-level", "wishes");
+});
