@@ -44,10 +44,11 @@ Preconditions: Launch, Helpers and Doctor have passed in this shell.
    play_keys right; garden_is "playable" "company | beat 1 | echoes 0 | 2,3 | playing | Move right twice, onto the moon pad."
    ```
 
-4. Go offline, reload and win. The second line proves that the network was really off.
+4. Go offline, reload and win. The service worker has to hold both pictures itself: the browser's own cache would hide a missing one. The `network` line proves that the network was really off.
 
    ```sh
    act run-code 'async page => { await page.getByText("Ready for offline play").waitFor({ timeout: 20000 }); }'; reload_garden; stayed_quiet
+   equal "stored pictures" "$(read_page 'async () => { const art = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.endsWith(".png")); return (await Promise.all(art.map((n) => caches.match(n)))).filter(Boolean).length; }')" 2
    play_keys right rewind; act network-state-set offline; reload_garden
    equal "network" "$(read_page '() => fetch("/health?" + Date.now()).then(() => "on", () => "off")')" off
    equal "status" "$(read_page '() => document.querySelector(".quiet-footer span").textContent')" "Offline · the garden is with you"
