@@ -12,6 +12,7 @@ export default defineConfig({
       workbox: {
         cacheId: "lanternwake",
         globPatterns: ["**/*"],
+        globIgnores: ["**/cover.jpg"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,

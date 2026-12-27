@@ -1,15 +1,12 @@
 # Lanternwake
 
-**Leave an echo. Become your own company.**
+[Play Lanternwake](https://lanternwake.lucasarango.space/)
 
-A small, illustrated browser puzzle about borrowing help from your past selves.
-Walk onto a lantern pad, rewind, and your echo repeats that walk. It waits where
-you left it while you take a different path. Four rooms, local saves and offline
-play. No accounts, analytics, AI requests, or remote gameplay services.
+Walk onto the moon pad, rewind, and watch your echo retrace your steps. While it holds the gate open, take a different path to the bell. Four rooms, local saves and offline play. After the first load, you can play offline. There are no accounts, analytics or remote gameplay services.
 
-![An echo holds the moon pad while you cross the gate](evidence/first-echo.png)
+![A lantern bearer walks through a snowy courtyard while a violet echo holds a moon pad.](public/cover.jpg)
 
-[Gameplay clip](evidence/lanternwake-demo.webm) · [Mobile screenshot](evidence/mobile.png)
+[First echo screenshot](evidence/first-echo.png) · [Gameplay clip](evidence/lanternwake-demo.webm) · [Mobile screenshot](evidence/mobile.png)
 · [Hear a two-echo solution](evidence/echo-choir.wav)
 
 ## Play locally
