@@ -38,7 +38,11 @@ export function Controls({ level, state, onAction }: ControlsProps) {
           <Icon name="undo" />
           Undo step
         </button>
-        <button type="button" onClick={() => onAction({ type: "restart" })}>
+        <button
+          type="button"
+          onClick={() => onAction({ type: "restart" })}
+          disabled={state.beat === 0 && state.echoes.length === 0 && !state.message}
+        >
           <Icon name="restart" />
           Restart
         </button>

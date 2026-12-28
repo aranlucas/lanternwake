@@ -246,6 +246,22 @@ test("holding Space to wait cannot also activate a newly focused direction", asy
   await expect(state).toHaveAttribute("data-x", "2");
 });
 
+test("Space waits after restarting and rewinding without erasing the new echo", async ({
+  page,
+}) => {
+  await open(page);
+  await steps(page, ["right"]);
+  await page.getByRole("button", { name: "Restart", exact: true }).click();
+  await steps(page, ["right", "right"]);
+  await page.keyboard.press("r");
+  const state = page.getByTestId("state");
+  await expect(state).toHaveAttribute("data-echoes", "1");
+  await page.keyboard.press("Space");
+  await expect(state).toHaveAttribute("data-echoes", "1");
+  await expect(state).toHaveAttribute("data-beat", "1");
+  await expect(state).toHaveAttribute("data-x", "1");
+});
+
 test("undo, echo recovery, pause, restart and foreground return preserve control", async ({
   page,
 }) => {
@@ -266,7 +282,6 @@ test("undo, echo recovery, pause, restart and foreground return preserve control
   await page.getByRole("button", { name: "Keep wandering" }).click();
   await page.getByRole("button", { name: "Restart", exact: true }).click();
   await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "0");
-  await page.getByRole("heading", { name: "Lanternwake" }).click();
   await page.keyboard.down("Space");
   await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "1");
   // Deterministic visibility event: browser frame timing is intentionally absent from game rules.
