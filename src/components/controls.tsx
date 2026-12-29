@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { GameAction, GameState, Level } from "../game/types.ts";
 import { Icon } from "./icon.tsx";
 
@@ -8,11 +9,18 @@ type ControlsProps = {
 };
 
 export function Controls({ level, state, onAction }: ControlsProps) {
+  const roomControls = useRef<HTMLDivElement>(null);
   const locked = state.paused || state.won;
 
   return (
     <div className="controls">
-      <div className="main-controls">
+      <div
+        ref={roomControls}
+        className="main-controls"
+        role="group"
+        aria-label="Room controls"
+        tabIndex={-1}
+      >
         <button
           type="button"
           className="rewind"
@@ -40,7 +48,11 @@ export function Controls({ level, state, onAction }: ControlsProps) {
         </button>
         <button
           type="button"
-          onClick={() => onAction({ type: "restart" })}
+          onClick={() => {
+            // A disabled button can still receive Space before the browser moves focus.
+            roomControls.current?.focus({ preventScroll: true });
+            onAction({ type: "restart" });
+          }}
           disabled={state.beat === 0 && state.echoes.length === 0 && !state.message}
         >
           <Icon name="restart" />

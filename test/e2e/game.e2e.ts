@@ -246,6 +246,18 @@ test("holding Space to wait cannot also activate a newly focused direction", asy
   await expect(state).toHaveAttribute("data-x", "2");
 });
 
+test("a keyboard restart returns Space to the room without trapping Tab", async ({ page }) => {
+  await open(page);
+  await steps(page, ["right"]);
+  const restart = page.getByRole("button", { name: "Restart", exact: true });
+  await restart.press("Enter");
+  await expect(page.getByRole("group", { name: "Room controls" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "1");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Rewind & leave an echo" })).toBeFocused();
+});
+
 test("Space waits after restarting and rewinding without erasing the new echo", async ({
   page,
 }) => {
