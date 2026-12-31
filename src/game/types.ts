@@ -2,9 +2,9 @@ export type Direction = "up" | "down" | "left" | "right" | "wait";
 
 export type Point = { x: number; y: number };
 
-export type Pad = Point & { id: string; name: string };
+type Pad = Point & { id: string; name: string };
 
-export type Gate = Point & { pads: string[] };
+type Gate = Point & { pads: string[] };
 
 export type Level = {
   id: string;

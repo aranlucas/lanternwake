@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LEVELS, levelById } from "./levels.ts";
+import { LEVELS } from "./levels.ts";
 import { directionBetween, initialState, samePoint, transition } from "./simulation.ts";
 import type { Echo, GameState, Level, Point, SaveData } from "./types.ts";
 
@@ -33,23 +33,19 @@ function parsePath(value: Point[], level: Level): Point[] | null {
     return null;
   }
 
-  const path: Point[] = [];
-
-  for (const point of value) {
+  for (const [i, point] of value.entries()) {
     if (!level.map[point.y]?.[point.x] || level.map[point.y][point.x] === "_") {
       return null;
     }
 
-    const previous = path.at(-1);
+    const previous = value[i - 1];
 
     if (previous && Math.abs(previous.x - point.x) + Math.abs(previous.y - point.y) > 1) {
       return null;
     }
-
-    path.push(point);
   }
 
-  return samePoint(path[0], level.spawn) ? path : null;
+  return samePoint(value[0], level.spawn) ? value : null;
 }
 
 function replayPath(level: Level, path: Point[], echoes: Echo[]): GameState | null {
@@ -84,13 +80,9 @@ export function parseSave(raw: string | null): SaveData | null {
     const data = result.data;
     const saved = data.state;
 
-    if (!LEVELS.some((level) => level.id === saved.levelId)) {
-      return null;
-    }
+    const level = LEVELS.find((candidate) => candidate.id === saved.levelId);
 
-    const level = levelById(saved.levelId);
-
-    if (saved.echoes.length > level.maxEchoes) {
+    if (!level || saved.echoes.length > level.maxEchoes) {
       return null;
     }
 
@@ -123,14 +115,6 @@ export function parseSave(raw: string | null): SaveData | null {
       return null;
     }
 
-    const completed = data.completed.flatMap((id) => {
-      const parsed = z.string().safeParse(id);
-
-      return parsed.success && LEVELS.some((candidate) => candidate.id === parsed.data)
-        ? [parsed.data]
-        : [];
-    });
-
     return {
       version: 1,
       state: {
@@ -139,7 +123,7 @@ export function parseSave(raw: string | null): SaveData | null {
         paused: false,
         message: "The garden kept your place.",
       },
-      completed: [...new Set(completed)],
+      completed: LEVELS.map((room) => room.id).filter((id) => data.completed.includes(id)),
       sound: data.sound === true,
     };
   } catch {

@@ -2,7 +2,16 @@ import { AUTO, Core, Game, Renderer, Scale, Scene } from "phaser";
 import type { GameObjects } from "phaser";
 import atlas from "../assets/atlas.png";
 import garden from "../assets/garden.png";
-import { activePads, bridgeOpen, currentPosition, echoPosition, gateOpen } from "./simulation.ts";
+import {
+  activePads,
+  bridgeOpen,
+  currentPosition,
+  directionBetween,
+  echoPosition,
+  gateOpen,
+  padAt,
+  samePoint,
+} from "./simulation.ts";
 import type { Direction, GameState, Level, Point } from "./types.ts";
 
 const WIDTH = 1536;
@@ -136,7 +145,7 @@ export class GardenScene extends Scene {
           continue;
         }
 
-        const pad = level.pads.find((p) => p.x === x && p.y === y);
+        const pad = padAt(level, { x, y });
 
         const baseFrame = pad ? (pad.id === "a" ? 2 : pad.id === "b" ? 8 : 10) : 1;
 
@@ -152,11 +161,9 @@ export class GardenScene extends Scene {
 
         stone.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
           const player = currentPosition(this.state);
-          const dx = x - player.x;
-          const dy = y - player.y;
 
-          if (Math.abs(dx) + Math.abs(dy) === 1) {
-            this.onMove(dx === 1 ? "right" : dx === -1 ? "left" : dy === 1 ? "down" : "up");
+          if (Math.abs(x - player.x) + Math.abs(y - player.y) === 1) {
+            this.onMove(directionBetween(player, { x, y }));
           }
         });
       }
@@ -244,16 +251,10 @@ export class GardenScene extends Scene {
 
       this.tweens.killTweensOf(actor);
 
-      const stacked = occupants.filter((p2) => p2.x === point.x && p2.y === point.y).length > 1;
-
-      const localOccupants = occupants.flatMap((p2, index) =>
-        p2.x === point.x && p2.y === point.y ? [{ point: p2, index }] : [],
-      );
-
-      const localIndex = localOccupants.findIndex((p2) => p2.index === i);
+      const sharing = occupants.flatMap((other, index) => (samePoint(other, point) ? [index] : []));
 
       const destination = {
-        x: p.x + (stacked ? (localIndex - (localOccupants.length - 1) / 2) * 48 : 0),
+        x: p.x + (sharing.indexOf(i) - (sharing.length - 1) / 2) * 48,
         y: p.y - 24 - (player ? 0 : 8),
       };
 
