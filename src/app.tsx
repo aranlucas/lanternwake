@@ -12,6 +12,17 @@ import { currentPosition, padAt, restingPads } from "./game/simulation.ts";
 import { useGame } from "./game/use-game.ts";
 import type { Direction, GameState, Level } from "./game/types.ts";
 
+const DIRECTIONS = new Map<string, Direction>([
+  ["ArrowUp", "up"],
+  ["w", "up"],
+  ["ArrowDown", "down"],
+  ["s", "down"],
+  ["ArrowLeft", "left"],
+  ["a", "left"],
+  ["ArrowRight", "right"],
+  ["d", "right"],
+]);
+
 function guidance(level: Level, state: GameState): string {
   if (state.message) {
     return state.message;
@@ -105,18 +116,7 @@ export default function App() {
         return;
       }
 
-      const directions = new Map<string, Direction>([
-        ["ArrowUp", "up"],
-        ["w", "up"],
-        ["ArrowDown", "down"],
-        ["s", "down"],
-        ["ArrowLeft", "left"],
-        ["a", "left"],
-        ["ArrowRight", "right"],
-        ["d", "right"],
-      ]);
-
-      const direction = directions.get(event.key) ?? directions.get(event.key.toLowerCase());
+      const direction = DIRECTIONS.get(event.key) ?? DIRECTIONS.get(event.key.toLowerCase());
 
       if (direction) {
         event.preventDefault();
@@ -235,7 +235,6 @@ export default function App() {
             <button
               type="button"
               className="resume-button"
-
               onClick={() => {
                 resume();
                 chooseLevel(final ? LEVELS[0].id : LEVELS[chapter + 1].id);
