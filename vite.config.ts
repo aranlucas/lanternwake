@@ -5,7 +5,7 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   plugins: [
     react(),
-    // src/app.tsx registers /sw.js itself so it can report when offline play is ready.
+    // src/components/offline-status.tsx registers /sw.js itself so it can report when offline play is ready.
     VitePWA({
       injectRegister: false,
       manifest: false,

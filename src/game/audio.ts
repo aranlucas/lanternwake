@@ -50,8 +50,6 @@ export class GardenAudio {
     for (const [i, frequency] of notes.entries()) {
       this.schedule(
         {
-          voice: 0,
-          midi: 0,
           frequency,
           waveform: "sine",
           gain: 0.025,
@@ -62,19 +60,18 @@ export class GardenAudio {
       );
     }
   }
-  private schedule(note: GardenNote, delay = 0): void {
+  private schedule(note: Omit<GardenNote, "voice" | "midi">, delay = 0): void {
     if (!this.enabled || this.context?.state !== "running" || document.hidden) {
       return;
     }
 
-    while (this.voices.size >= 16) {
-      const oldest = this.voices.values().next();
-
-      if (oldest.done) {
+    // Oldest first.
+    for (const voice of this.voices) {
+      if (this.voices.size < 16) {
         break;
       }
 
-      this.stop(oldest.value);
+      this.stop(voice);
     }
 
     const ctx = this.context;
