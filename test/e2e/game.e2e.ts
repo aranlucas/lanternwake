@@ -659,3 +659,72 @@ test("Escape cannot close the win screen and strand the player in a finished roo
   await next.click();
   await expect(page.getByTestId("state")).toHaveAttribute("data-level", "wishes");
 });
+
+test("a click anywhere on a neighboring stone walks to it, and the stone underfoot does nothing", async ({
+  page,
+}) => {
+  await open(page);
+  const state = page.getByTestId("state");
+
+  // Column 2, row 3 is centered on 485, 465. Its lower half sits under the next row's image.
+  await page.mouse.click(485, 500);
+  await expect(state).toHaveAttribute("data-x", "2");
+  await page.mouse.click(485, 500);
+  // The right edge of the stone at column 3.
+  await page.mouse.click(635, 465);
+  await expect(state).toHaveAttribute("data-x", "3");
+  await expect(state).toHaveAttribute("data-y", "3");
+  await expect(state).toHaveAttribute("data-beat", "2");
+});
+
+test("holding a movement key or Space does not scroll the garden away", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await open(page);
+
+  for (const key of ["Space", "ArrowDown"]) {
+    await page.keyboard.down(key);
+    await page.keyboard.down(key);
+    await page.keyboard.down(key);
+    await page.keyboard.up(key);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY), key).toBe(0);
+    await expect(page.getByTestId("state")).toHaveAttribute("data-beat", "1");
+  }
+});
+
+test("a room finished in one tab stays finished after a move in an older tab", async ({
+  page,
+  context,
+}) => {
+  const older = await context.newPage();
+  await open(older);
+  await open(page);
+  await steps(page, LEVELS[0].solutions[0]);
+  await page.keyboard.press("r");
+  await steps(page, LEVELS[0].solutions[1]);
+  await expect(page.getByTestId("state")).toHaveAttribute("data-won", "true");
+
+  await steps(older, ["right"]);
+  await older.reload();
+  await older.getByRole("button", { name: "Open journal", exact: true }).click();
+  await expect(older.getByRole("button", { name: /A little company/ })).toContainText("Completed");
+});
+
+test("the nudge moves on only once an echo rests on a light", async ({ page }) => {
+  await open(page);
+  const journal = page.getByRole("button", { name: "Open journal", exact: true });
+  const nudge = page.getByRole("button", { name: "A gentle nudge" });
+
+  await steps(page, ["right"]);
+  await page.keyboard.press("r");
+  await journal.click();
+  await nudge.click();
+  await expect(page.locator(".hint")).toContainText("onto the moon pad");
+  await page.keyboard.press("Escape");
+
+  await steps(page, ["right", "right"]);
+  await page.keyboard.press("r");
+  await journal.click();
+  await nudge.click();
+  await expect(page.locator(".hint")).toContainText("pass through the gate");
+});

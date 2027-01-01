@@ -1,5 +1,5 @@
 import { AUTO, Core, Game, Renderer, Scale, Scene } from "phaser";
-import type { GameObjects } from "phaser";
+import type { GameObjects, Input } from "phaser";
 import atlas from "../assets/atlas.png";
 import garden from "../assets/garden.png";
 import {
@@ -19,6 +19,11 @@ const WIDTH = 1536;
 const HEIGHT = 1024;
 
 const tilePoint = (p: Point) => ({ x: 265 + p.x * 110, y: 195 + p.y * 90 });
+
+const cellAt = (x: number, y: number): Point => ({
+  x: Math.round((x - 265) / 110),
+  y: Math.round((y - 195) / 90),
+});
 
 const TINTS = [0xc8a7ff, 0x8ce3e1, 0xffd4ab];
 
@@ -159,13 +164,18 @@ export class GardenScene extends Scene {
           bridges.push(stone.setTint(0xadebfa));
         }
 
-        stone.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-          const player = currentPosition(this.state);
+        stone
+          .setInteractive({ useHandCursor: true })
+          .on("pointerdown", (pointer: Input.Pointer) => {
+            // Stone images overlap, so the topmost one can belong to a neighbor of the pressed cell.
+            const cell = cellAt(pointer.worldX, pointer.worldY);
+            const target = (level.map[cell.y]?.[cell.x] ?? "_") === "_" ? { x, y } : cell;
+            const player = currentPosition(this.state);
 
-          if (Math.abs(x - player.x) + Math.abs(y - player.y) === 1) {
-            this.onMove(directionBetween(player, { x, y }));
-          }
-        });
+            if (Math.abs(target.x - player.x) + Math.abs(target.y - player.y) === 1) {
+              this.onMove(directionBetween(player, target));
+            }
+          });
       }
     }
 
