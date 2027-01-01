@@ -5,7 +5,7 @@ import { initialState, transition } from "./simulation.ts";
 import { parseSave, SAVE_KEY } from "./storage.ts";
 import type { GameAction, GameState } from "./types.ts";
 
-function loadInitial() {
+function readSave() {
   try {
     return parseSave(localStorage.getItem(SAVE_KEY));
   } catch {
@@ -14,7 +14,7 @@ function loadInitial() {
 }
 
 export function useGame() {
-  const [saved] = useState(loadInitial);
+  const [saved] = useState(readSave);
 
   const [state, setState] = useState<GameState>(saved?.state ?? initialState(LEVELS[0]));
 
@@ -96,7 +96,13 @@ export function useGame() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, state, completed, sound }));
+      // Another tab may have finished rooms since this one loaded.
+      const finished = [...new Set([...(readSave()?.completed ?? []), ...completed])];
+
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({ version: 1, state, completed: finished, sound }),
+      );
     } catch {
       // Browser storage errors are only known after writing the latest game state.
       // eslint-disable-next-line react/set-state-in-effect

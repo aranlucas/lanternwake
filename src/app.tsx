@@ -98,7 +98,6 @@ export default function App() {
       if (
         panel ||
         document.querySelector("dialog[open]") ||
-        event.repeat ||
         event.ctrlKey ||
         event.metaKey ||
         event.altKey
@@ -118,7 +117,12 @@ export default function App() {
 
       const direction = DIRECTIONS.get(event.key) ?? DIRECTIONS.get(event.key.toLowerCase());
 
-      if (direction) {
+      if (event.repeat) {
+        // A held arrow or Space would otherwise scroll the garden out of view.
+        if (direction || event.key === " ") {
+          event.preventDefault();
+        }
+      } else if (direction) {
         event.preventDefault();
         move(direction);
       } else if (event.key.toLowerCase() === "r") {
@@ -261,7 +265,7 @@ export default function App() {
         <Journal
           level={level}
           completed={completed}
-          hint={level.hints[Math.min(state.echoes.length, level.hints.length - 1)]}
+          hint={level.hints[Math.min(restingPads(level, state).length, level.hints.length - 1)]}
           showHint={showHint}
           onHint={() => setShowHint((shown) => !shown)}
           onClose={closePanel}

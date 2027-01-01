@@ -26,7 +26,6 @@ export const LEVELS: Level[] = [
     maxEchoes: 3,
     hints: [
       "Move right twice, onto the moon pad.",
-      "Rewind while you are on the pad. Your echo will stay there.",
       "Follow your echo, then pass through the gate to the bell.",
     ],
     solutions: [
